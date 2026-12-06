@@ -1,0 +1,7 @@
+# Core simulation, transport and network modules use only the standard library.
+matplotlib>=3.7      # graphs and NS-3 comparison plots
+pytest>=7.0          # tests
+
+# Optional
+# pyserial>=3.5      # hardware helper (knob, button, LEDs over serial)
+# scapy>=2.5         # inspect the exported PCAP in Python
