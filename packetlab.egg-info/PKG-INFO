@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: packetlab
+Version: 0.1.0
+Summary: Interactive Networking Lab: network simulation and teaching modules for a Computer Networks course
+Requires-Python: >=3.10
+Requires-Dist: matplotlib>=3.7
+Provides-Extra: dev
+Requires-Dist: pytest>=7.0; extra == "dev"
+Provides-Extra: hardware
+Requires-Dist: pyserial>=3.5; extra == "hardware"

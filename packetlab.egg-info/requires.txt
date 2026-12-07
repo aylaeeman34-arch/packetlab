@@ -1,0 +1,7 @@
+matplotlib>=3.7
+
+[dev]
+pytest>=7.0
+
+[hardware]
+pyserial>=3.5

@@ -2,7 +2,7 @@
 
 A Computer Networks (EE-347) course project. Modules for each course topic, a packet-level simulator,
 a web interface, PCAP export for Wireshark, and an optional hardware helper (knob, button, LEDs over serial).
-The theory follows Kurose & Ross, *Computer Networking: A Top-Down Approach*, 8th ed.
+The theory follows Kurose & Ross, _Computer Networking: A Top-Down Approach_, 8th ed.
 
 ## Layout
 
@@ -17,7 +17,7 @@ packetlab/
   analysis/            dashboard, incident comparison, graphs, NS-3 comparison
   interface/           local web server, Packet Journey, quizzes
   hardware/            sensor / serial input
-godot_app/             Godot event replay script (reads out/events.jsonl)
+godot_app/             Godot 4 replay viewer: animated topology, packets, effects (reads out/events.jsonl)
 examples/              one runnable demo per module
 tests/                 pytest tests
 docs/                  detailed notes per part
@@ -40,6 +40,7 @@ python demo.py                               # simulation + PCAP + dashboard + g
 python -m packetlab.interface.server         # web interface at http://localhost:8000
 python -m examples.router_demo               # any module demo (see examples/)
 python -m pytest                             # all tests
+# animation: open godot_app/ in Godot 4.2+ and press F5 (see godot_app/README.md)
 ```
 
 Run every command from the project root.
@@ -53,8 +54,8 @@ Details: [docs/transport_and_network_layer.md](docs/transport_and_network_layer.
 
 ## Team
 
-| Part | Owner |
-|---|---|
-| Data link layer | _name_ |
-| Transport and network layer | _name_ |
+| Part                                               | Owner  |
+| -------------------------------------------------- | ------ |
+| Data link layer                                    | _name_ |
+| Transport and network layer                        | _name_ |
 | Application layer, security, simulation, interface | _name_ |
