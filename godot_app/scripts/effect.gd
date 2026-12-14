@@ -28,14 +28,14 @@ func _draw() -> void:
 		"puff":
 			for i in range(7):
 				var a := TAU * float(i) / 7.0
-				draw_circle(Vector2.from_angle(a) * (6.0 + 26.0 * t), 12.0 * (0.6 + t), Color(0.75, 0.75, 0.8, fade))
-			draw_string(ThemeDB.fallback_font, Vector2(-30, -30 - 20.0 * t), "poof!", HORIZONTAL_ALIGNMENT_CENTER, 60, 14, Color(1, 1, 1, fade))
+				draw_circle(Vector2.from_angle(a) * (6.0 + 26.0 * t), 12.0 * (0.6 + t), Color(0.62, 0.64, 0.7, fade))
+			draw_string(ThemeDB.fallback_font, Vector2(-30, -30 - 20.0 * t), "poof!", HORIZONTAL_ALIGNMENT_CENTER, 60, 14, Color(0.3, 0.32, 0.4, fade))
 		"sparkle":
 			for i in range(8):
 				var d := Vector2.from_angle(TAU * float(i) / 8.0 + 0.3)
 				var c := d * (10.0 + 38.0 * t)
 				var s := 6.0 * fade
-				var col := Color(1.0, 0.9, 0.3, fade)
+				var col := Color(1.0, 0.65, 0.1, fade)
 				draw_line(c - Vector2(s, 0), c + Vector2(s, 0), col, 2.0)
 				draw_line(c - Vector2(0, s), c + Vector2(0, s), col, 2.0)
 		"ripple":

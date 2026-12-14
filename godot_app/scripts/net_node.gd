@@ -33,7 +33,7 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 	if glow > 0.0:
 		draw_circle(Vector2.ZERO, 62.0, Color(1.0, 0.1, 0.1, glow * 0.35))
-	var dark := Color(0.12, 0.14, 0.22)
+	var dark := Color(0.94, 0.96, 0.99)
 	match kind:
 		"switch":
 			draw_rect(Rect2(-42, -17, 84, 34), dark)
@@ -51,9 +51,9 @@ func _draw() -> void:
 		_:
 			draw_rect(Rect2(-34, -28, 68, 46), dark)
 			draw_rect(Rect2(-34, -28, 68, 46), accent, false, 3.0)
-			draw_rect(Rect2(-28, -22, 56, 34), accent.darkened(0.55))
+			draw_rect(Rect2(-28, -22, 56, 34), accent.lightened(0.6))
 			draw_rect(Rect2(-5, 18, 10, 8), accent)
 			draw_rect(Rect2(-18, 26, 36, 4), accent)
-	draw_string(font, Vector2(-70, 52), node_name, HORIZONTAL_ALIGNMENT_CENTER, 140, 16, Color.WHITE)
+	draw_string(font, Vector2(-70, 52), node_name, HORIZONTAL_ALIGNMENT_CENTER, 140, 16, Color(0.12, 0.14, 0.22))
 	if ip != "":
-		draw_string(font, Vector2(-70, 68), ip, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Color(0.7, 0.75, 0.85))
+		draw_string(font, Vector2(-70, 68), ip, HORIZONTAL_ALIGNMENT_CENTER, 140, 12, Color(0.35, 0.4, 0.5))

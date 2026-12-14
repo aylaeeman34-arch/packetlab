@@ -40,7 +40,7 @@ var log_view: RichTextLabel
 var file_dialog: FileDialog
 
 func _ready() -> void:
-	RenderingServer.set_default_clear_color(Color(0.07, 0.08, 0.13))
+	RenderingServer.set_default_clear_color(Color(1, 1, 1))
 	for l in LINKS:
 		links.append(l)
 	node_layer = Node2D.new()
@@ -63,7 +63,7 @@ func _ready() -> void:
 	if path != "" and replay.load_file(path):
 		_after_load()
 	else:
-		_show_banner("No events file found. Run demo.py, then drop out/events.jsonl here or press Open.", Color(0.9, 0.6, 0.2), 8.0)
+		_show_banner("No events file found. Run demo.py, then drop out/events.jsonl here or press Open.", Color(0.75, 0.4, 0.0), 8.0)
 
 # ------------------------------------------------------------------ setup
 
@@ -102,7 +102,7 @@ func _after_load() -> void:
 			_learn_ip(str(ev.get("src", "")), str(ev.get("src_name", "")))
 			_learn_ip(str(ev.get("dst", "")), str(ev.get("dst_name", "")))
 	_update_status()
-	_show_banner("Loaded %d events. Press Play (or Space)." % replay.events.size(), Color(0.3, 0.6, 0.9), 3.0)
+	_show_banner("Loaded %d events. Press Play (or Space)." % replay.events.size(), Color(0.1, 0.4, 0.75), 3.0)
 	play_btn.text = "Play"
 
 func _learn_ip(ip: String, n: String) -> void:
@@ -125,6 +125,7 @@ func _build_ui() -> void:
 	add_child(ui)
 	var bar := PanelContainer.new()
 	ui.add_child(bar)
+	bar.theme = _light_theme()
 	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 8)
@@ -166,6 +167,7 @@ func _build_ui() -> void:
 
 	var log_panel := PanelContainer.new()
 	ui.add_child(log_panel)
+	log_panel.theme = _light_theme()
 	log_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	log_panel.offset_top = -130.0
 	log_panel.offset_bottom = 0.0
@@ -183,6 +185,31 @@ func _build_ui() -> void:
 	file_dialog.file_selected.connect(_on_file_chosen)
 	ui.add_child(file_dialog)
 
+func _light_theme() -> Theme:
+	var th := Theme.new()
+	var ink := Color(0.12, 0.14, 0.22)
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.96, 0.97, 0.99)
+	panel.border_color = Color(0.82, 0.85, 0.9)
+	panel.set_border_width_all(1)
+	panel.set_content_margin_all(6)
+	th.set_stylebox("panel", "PanelContainer", panel)
+	th.set_color("font_color", "Label", ink)
+	th.set_color("default_color", "RichTextLabel", ink)
+	for state in ["normal", "hover", "pressed", "focus"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.88, 0.91, 0.97) if state != "hover" else Color(0.8, 0.86, 0.96)
+		sb.set_corner_radius_all(6)
+		sb.set_content_margin_all(6)
+		if state == "focus":
+			sb.bg_color = Color(0, 0, 0, 0)
+			sb.set_border_width_all(2)
+			sb.border_color = Color(0.3, 0.5, 0.85)
+		th.set_stylebox(state, "Button", sb)
+	for c in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		th.set_color(c, "Button", ink)
+	return th
+
 func _button(parent: Node, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -198,7 +225,7 @@ func _draw() -> void:
 	_zone(Rect2(690, 95, 550, 465), Color(0.3, 0.5, 0.35), "Server network  10.0.2.0/24", font)
 	for l in links:
 		if nodes.has(l[0]) and nodes.has(l[1]):
-			draw_line(nodes[l[0]].position, nodes[l[1]].position, Color(0.45, 0.5, 0.65), 4.0)
+			draw_line(nodes[l[0]].position, nodes[l[1]].position, Color(0.62, 0.67, 0.78), 4.0)
 
 func _zone(r: Rect2, c: Color, title: String, font: Font) -> void:
 	var sb := StyleBoxFlat.new()
@@ -207,7 +234,7 @@ func _zone(r: Rect2, c: Color, title: String, font: Font) -> void:
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(16)
 	sb.draw(get_canvas_item(), r)
-	draw_string(font, r.position + Vector2(14, 22), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(c.r, c.g, c.b, 0.95).lightened(0.3))
+	draw_string(font, r.position + Vector2(14, 22), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(c.r, c.g, c.b, 1.0).darkened(0.25))
 
 # ------------------------------------------------------------------ controls
 
@@ -248,7 +275,7 @@ func _on_speed(v: float) -> void:
 
 func _on_finished() -> void:
 	play_btn.text = "Play"
-	_show_banner("End of log. Press Play to watch again.", Color(0.3, 0.6, 0.9), 4.0)
+	_show_banner("End of log. Press Play to watch again.", Color(0.1, 0.4, 0.75), 4.0)
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -340,7 +367,7 @@ func _on_event(ev: Dictionary) -> void:
 			_bubble(node_name, "no! port %s closed" % str(ev.get("dport", "")), Color(0.75, 0.3, 0.3))
 		"arp_request":
 			var n := _ensure_node(node_name)
-			_fx("ripple", n.position, 0.8, Color(1.0, 0.85, 0.3))
+			_fx("ripple", n.position, 0.8, Color(0.9, 0.65, 0.0))
 			_bubble(node_name, "ARP: " + str(ev.get("detail", "")), Color(0.7, 0.6, 0.15))
 		"arp_reply":
 			_arp_reply(ev)
@@ -356,11 +383,11 @@ func _on_event(ev: Dictionary) -> void:
 			_bubble(node_name, str(ev.get("detail", "")), Color(0.25, 0.6, 0.35))
 		"attack_start":
 			_bubble(node_name, "ATTACK", Color(0.85, 0.15, 0.15))
-			_show_banner(str(ev.get("detail", "")), Color(1.0, 0.4, 0.4), 3.0)
+			_show_banner(str(ev.get("detail", "")), Color(0.8, 0.1, 0.1), 3.0)
 		"marker":
-			_show_banner(str(ev.get("detail", "")), Color(0.95, 0.85, 0.4), 3.5)
+			_show_banner(str(ev.get("detail", "")), Color(0.55, 0.42, 0.0), 3.5)
 		"fault":
-			_show_banner("Fault injected: " + str(ev.get("detail", "")), Color(1.0, 0.6, 0.2), 3.0)
+			_show_banner("Fault injected: " + str(ev.get("detail", "")), Color(0.8, 0.4, 0.0), 3.0)
 		"alert":
 			_alert(ev)
 		_:
@@ -373,13 +400,13 @@ func _alert(ev: Dictionary) -> void:
 		if n != "" and nodes.has(n):
 			nodes[n].alert_flash()
 			_bubble(n, "! IDS ALERT (%s)" % sev, Color(0.9, 0.1, 0.1))
-	_show_banner("IDS alert: " + str(ev.get("detail", "")), Color(1.0, 0.35, 0.35), 4.0)
+	_show_banner("IDS alert: " + str(ev.get("detail", "")), Color(0.8, 0.1, 0.1), 4.0)
 
 func _arp_reply(ev: Dictionary) -> void:
 	var from_name := str(ev.get("node", ""))
 	var to_name: String = ip_to_node.get(str(ev.get("dst", "")), "")
 	var forged := str(ev.get("status", "")) == "forged"
-	var col := Color(1.0, 0.25, 0.25) if forged else Color(1.0, 0.85, 0.3)
+	var col := Color(1.0, 0.25, 0.25) if forged else Color(0.85, 0.7, 0.15)
 	_ensure_node(from_name)
 	if forged:
 		_bubble(from_name, "forged ARP!", Color(0.85, 0.15, 0.15))
@@ -529,16 +556,16 @@ func _log_line(ev: Dictionary) -> void:
 	if log_view == null:
 		return
 	var kind := str(ev.get("kind", ""))
-	var col := "9aa5c0"
+	var col := "5a6580"
 	match kind:
 		"alert", "firewall_block", "attack_start":
-			col = "ff6060"
+			col = "d02020"
 		"drop", "refused", "retry", "fault":
-			col = "ffa040"
+			col = "c46a00"
 		"marker":
-			col = "f0d860"
+			col = "8a6d00"
 		"rx":
-			col = "70d890"
+			col = "1a8a46"
 	var detail := str(ev.get("detail", "")).replace("[", "[lb]")
 	log_view.append_text("[color=#%s]%8.1f ms  %s %s %s %s[/color]\n" % [
 		col, float(ev.get("t", 0.0)), kind.rpad(14), str(ev.get("node", "")).rpad(8), str(ev.get("proto", "")), detail])

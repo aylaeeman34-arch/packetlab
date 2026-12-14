@@ -38,8 +38,8 @@ func _draw() -> void:
 	var bob := sin(Time.get_ticks_msec() / 110.0 + float(pid)) * 2.5
 	var r := Rect2(-15, -10 + bob, 30, 20)
 	draw_rect(r, color)
-	draw_rect(r, Color(1, 1, 1, 0.9), false, 2.0)
-	draw_line(r.position, r.position + Vector2(15, 11), Color(1, 1, 1, 0.8), 1.5)
-	draw_line(r.position + Vector2(30, 0), r.position + Vector2(15, 11), Color(1, 1, 1, 0.8), 1.5)
+	draw_rect(r, Color(0.12, 0.16, 0.28, 0.9), false, 2.0)
+	draw_line(r.position, r.position + Vector2(15, 11), Color(1, 1, 1, 0.85), 1.5)
+	draw_line(r.position + Vector2(30, 0), r.position + Vector2(15, 11), Color(1, 1, 1, 0.85), 1.5)
 	var font: Font = ThemeDB.fallback_font
-	draw_string(font, Vector2(-40, -15 + bob), label, HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color.WHITE)
+	draw_string(font, Vector2(-40, -15 + bob), label, HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(0.12, 0.14, 0.22))
