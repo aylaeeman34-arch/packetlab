@@ -19,7 +19,7 @@ pre{background:#fff;border-radius:14px;padding:12px;overflow:auto;max-height:340
 <h1>NetForge Lab</h1><div>
 <input id=url size=34 value="http://%(host)s/index.html"> <button onclick="go('/api/web?url='+encodeURIComponent(url.value))">Open page</button>
 <button onclick="go('/api/journey?url='+encodeURIComponent(url.value))">Packet Journey</button><br>
-Packet loss <input id=loss type=range min=0 max=50 value=0 oninput="lv.textContent=this.value+'%'"><span id=lv>0%</span>
+Packet loss <input id=loss type=range min=0 max=50 value=0 oninput="lv.textContent=this.value+'%%'"><span id=lv>0%%</span>
 <button onclick="go('/api/loss?rate='+loss.value/100)">Apply</button>
 <button onclick="go('/api/scan')">Run port-scan experiment</button>
 <button onclick="go('/api/alerts')">Alerts</button><button onclick="go('/api/events?last=40')">Event log</button>
