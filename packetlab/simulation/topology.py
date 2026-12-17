@@ -93,6 +93,7 @@ class Router(Node):
     def __init__(self, name, ifaces):
         super().__init__(name)
         self.ifaces = [(ipaddress.ip_interface(i), m) for i, m in ifaces.items()]
+        self.arp_cache = {}
         self.firewall = Firewall()
 
     def iface_for(self, ip):
@@ -180,18 +181,58 @@ class Network:
             self.captures.append((self.now, pkt.copy()))
 
     # ---- ARP ----
+    def _learn(self, sw, port, frame):
+        if sw.mac_table.get(frame.src_mac) != port:
+            sw.mac_table[frame.src_mac] = port
+            self.log.emit(self.now, "mac_learn", sw.name, frame,
+                          detail=f"{frame.src_mac} on port to {port}")
+
     def _arp(self, host, target_ip):
-        mac = self.ip_mac.get(target_ip)
-        req = Packet(host.ip, target_ip, "ARP", flags="request", src_mac=host.mac, dst_mac=BROADCAST_MAC)
+        if host.kind == "router":
+            iface, src_mac = host.iface_for(target_ip)
+            if not iface:
+                return False
+            src_ip = str(iface.ip)
+        else:
+            src_ip, src_mac = host.ip, host.mac
+        req = Packet(src_ip, target_ip, "ARP", flags="request",
+                     src_mac=src_mac, dst_mac=BROADCAST_MAC)
         self.log.emit(self.now, "arp_request", host.name, req, detail=f"who has {target_ip}?")
-        self._tap_arp(host, req)
+        # Each lab LAN is a single switch. Only the addressed peer replies.
+        peer = None
+        for name in self.adj[host.name]:
+            sw = self.nodes[name]
+            if sw.kind != "switch":
+                continue
+            if host.kind == "router" and not any(
+                    self.nodes[n].kind == "host" and ipaddress.ip_address(self.nodes[n].ip) in iface.network
+                    for n in self.adj[name]):
+                continue
+            if self.tap in (None, name):
+                self.captures.append((self.now, req.copy()))
+            self._learn(sw, host.name, req)
+            for port in self.adj[name]:
+                if port == host.name:
+                    continue
+                candidate = self.nodes[port]
+                if candidate.kind == "host" and candidate.ip == target_ip:
+                    peer, mac = candidate, candidate.mac
+                elif candidate.kind == "router":
+                    for local, addr in candidate.ifaces:
+                        if str(local.ip) == target_ip and ipaddress.ip_address(src_ip) in local.network:
+                            peer, mac = candidate, addr
+            if peer:
+                break
         self.advance(0.5)
-        if mac is None:
+        if not peer:
             self.log.emit(self.now, "drop", host.name, req, status="arp_failed", detail="no ARP answer")
             return False
-        rep = Packet(target_ip, host.ip, "ARP", flags="reply", src_mac=mac, dst_mac=host.mac)
-        self.log.emit(self.now, "arp_reply", self.ip_owner[target_ip], rep, detail=f"{target_ip} is at {mac}")
-        self._tap_arp(host, rep)
+        peer.arp_cache[src_ip] = src_mac
+        rep = Packet(target_ip, src_ip, "ARP", flags="reply", src_mac=mac, dst_mac=src_mac)
+        self.log.emit(self.now, "arp_reply", peer.name, rep, detail=f"{target_ip} is at {mac}")
+        self._learn(sw, peer.name, rep)
+        if self.tap in (None, sw.name):
+            self.captures.append((self.now, rep.copy()))
         host.arp_cache[target_ip] = mac
         return True
 
@@ -248,10 +289,19 @@ class Network:
             node = self.nodes[b]
             self._capture(b, pkt)
             if node.kind == "switch":
-                if pkt.src_mac not in node.mac_table:
-                    node.mac_table[pkt.src_mac] = a
-                    self.log.emit(self.now, "mac_learn", b, pkt, detail=f"{pkt.src_mac} on port to {a}")
-                self.log.emit(self.now, "hop", b, pkt, detail=f"switch forwards to {route[i + 1]}")
+                self._learn(node, a, pkt)
+                port = node.mac_table.get(pkt.dst_mac)
+                # Track the accepted copy along this lab's selected path.
+                if port is None:
+                    ports = [n for n in self.adj[b] if n != a]
+                    detail = "unknown unicast flood to " + ", ".join(ports)
+                else:
+                    ports = [port] if port != a else []
+                    detail = f"switch forwards to {port}"
+                self.log.emit(self.now, "hop", b, pkt, detail=detail)
+                if route[i + 1] not in ports:
+                    self.log.emit(self.now, "drop", b, pkt, status="filtered", detail="wrong output port")
+                    return False
             elif node.kind == "router":
                 pkt.ttl -= 1
                 if pkt.ttl <= 0:
@@ -263,8 +313,12 @@ class Network:
                                   detail=f"denied by rule {rule}")
                     return False
                 iface, mac = node.iface_for(pkt.dst_ip)
-                if mac:
-                    pkt.src_mac, pkt.dst_mac = mac, self.ip_mac.get(pkt.dst_ip, pkt.dst_mac)
+                if not mac:
+                    self.log.emit(self.now, "drop", b, pkt, status="no_route", detail="no connected subnet")
+                    return False
+                if pkt.dst_ip not in node.arp_cache and not self._arp(node, pkt.dst_ip):
+                    return False
+                pkt.src_mac, pkt.dst_mac = mac, node.arp_cache[pkt.dst_ip]
                 self.log.emit(self.now, "hop", b, pkt, detail=f"router forwards, TTL now {pkt.ttl}")
             else:
                 if not pkt.valid():

@@ -185,3 +185,18 @@ def test_api_server():
     req = urllib.request.Request(base + "/api/quiz/grade", json.dumps({"answers": {"0": 0}}).encode(), method="POST")
     assert json.loads(urllib.request.urlopen(req).read())["result"]["score"] == 1
     srv.shutdown()
+
+
+def test_router_resolves_web_before_syn_and_web_learns_gateway():
+    net = build_lab_network()
+    assert apps.web_request(net, "alice", URL, DNS_IP)["ok"]
+    events = net.log.events
+    def first(kind, node, dst, src=None):
+        return next(e["seq"] for e in events
+                    if (e["kind"], e["node"], e["dst"]) == (kind, node, dst) and (src is None or e["src"] == src))
+    gw = "10.0.2.1"
+    assert (first("arp_request", "r1", WEB_IP) < first("arp_reply", "web", gw)
+            < first("mac_learn", "sw2", gw, WEB_IP) < first("rx", "web", WEB_IP))
+    assert net.nodes["web"].arp_cache[gw] == net.ip_mac[gw]
+    assert net.nodes["r1"].arp_cache[WEB_IP] == net.nodes["web"].mac
+    assert not any(e["kind"] == "arp_request" and e["node"] == "web" for e in events)
